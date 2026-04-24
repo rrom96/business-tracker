@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Uber Tracker — Rony Ordóñez</title>
+<link href="https://fonts.googleapis.com/css2?family=SF+Pro+Display:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f5f7;
+    --surface: #ffffff;
+    --surface2: #f5f5f7;
+    --border: rgba(0,0,0,0.08);
+    --ink: #1d1d1f;
+    --ink2: #3a3a3c;
+    --muted: #86868b;
+    --blue: #0071e3;
+    --blue-light: #e8f1fd;
+    --green: #1d8348;
+    --green-light: #e9f7ef;
+    --red: #c0392b;
+    --red-light: #fdf2f2;
+    --amber: #b7770d;
+    --amber-light: #fef9ec;
+    --radius: 18px;
+    --radius-sm: 12px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+
+  /* NAV */
+  nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(245,245,247,0.85);
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .nav-brand {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--ink);
+    letter-spacing: -0.02em;
+  }
+  .nav-right { display: flex; align-items: center; gap: 12px; }
+  .nav-date { font-size: 0.72rem; color: var(--muted); }
+  .btn-refresh {
+    background: var(--blue);
+    border: none;
+    border-radius: 980px;
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 500;
+    padding: 6px 14px;
+    cursor: pointer;
+    transition: opacity 0.2s;
+    font-family: inherit;
+  }
+  .btn-refresh:hover { opacity: 0.85; }
+
+  /* STATUS */
+  .status-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 20px;
+    font-size: 0.72rem;
+    font-weight: 500;
+  }
+  .status-pill.loading { color: var(--blue); }
+  .status-pill.success { color: var(--green); }
+  .status-pill.error { color: var(--red); }
+  .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .dot-loading { background: var(--blue); animation: pulse 1.2s ease-in-out infinite; }
+  .dot-ok { background: var(--green); }
+  .dot-err { background: var(--red); }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  /* MAIN */
+  .main { max-width: 980px; margin: 0 auto; padding: 32px 20px 60px; }
+
+  /* HERO */
+  .hero {
+    margin-bottom: 32px;
+  }
+  .hero h1 {
+    font-size: clamp(2rem, 5vw, 3rem);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    color: var(--ink);
+    line-height: 1.05;
+  }
+  .hero p {
+    font-size: 1rem;
+    color: var(--muted);
+    margin-top: 6px;
+    font-weight: 400;
+  }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    gap: 2px;
+    background: rgba(0,0,0,0.06);
+    border-radius: 980px;
+    padding: 3px;
+    width: fit-content;
+    margin-bottom: 28px;
+    overflow-x: auto;
+  }
+  .tab {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.82rem;
+    font-weight: 500;
+    padding: 7px 18px;
+    border-radius: 980px;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+    font-family: inherit;
+  }
+  .tab.active {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.12);
+  }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; animation: fadeIn 0.25s ease; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(4px)} to{opacity:1;transform:translateY(0)} }
+
+  /* SECTION LABEL */
+  .label {
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 12px;
+  }
+
+  /* KPI GRID */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(2,1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  @media(min-width:600px){ .kpi-grid{ grid-template-columns: repeat(4,1fr); } }
+  .kpi {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 20px 18px;
+    transition: transform 0.15s;
+  }
+  .kpi:hover { transform: scale(1.01); }
+  .kpi-icon {
+    font-size: 1.4rem;
+    margin-bottom: 10px;
+    display: block;
+  }
+  .kpi-label {
+    font-size: 0.68rem;
+    font-weight: 500;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .kpi-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+  .kpi-value.blue { color: var(--blue); }
+  .kpi-value.green { color: var(--green); }
+  .kpi-value.red { color: var(--red); }
+  .kpi-value.amber { color: var(--amber); }
+  .kpi-value.ink { color: var(--ink); }
+  .kpi-sub {
+    font-size: 0.65rem;
+    color: var(--muted);
+    margin-top: 5px;
+  }
+
+  /* CHART */
+  .card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 22px 20px;
+    margin-bottom: 16px;
+  }
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+  .card-title {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .card-legend {
+    display: flex;
+    gap: 12px;
+    font-size: 0.65rem;
+    color: var(--muted);
+  }
+  .legend-dot {
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    margin-right: 4px;
+    vertical-align: middle;
+  }
+
+  .bar-chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    height: 140px;
+  }
+  .bar-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    height: 100%;
+    justify-content: flex-end;
+    min-width: 0;
+  }
+  .bar-wrap {
+    width: 100%;
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    flex: 1;
+    justify-content: center;
+  }
+  .bar {
+    width: 30%;
+    border-radius: 4px 4px 0 0;
+    min-height: 3px;
+    transition: height 0.4s ease;
+    cursor: pointer;
+    position: relative;
+  }
+  .bar:hover::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: 110%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: #fff;
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 0.62rem;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .bar.gross { background: #cce0f5; }
+  .bar.net { background: var(--blue); }
+  .bar.gaso { background: #f5cccc; }
+  .bar-label { font-size: 0.55rem; color: var(--muted); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+  /* TABLE */
+  .table-wrap {
+    background: var(--surface);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 0.72rem; min-width: 560px; }
+  .table-scroll { overflow-x: auto; }
+  thead tr { border-bottom: 1px solid var(--border); }
+  th {
+    padding: 12px 16px;
+    text-align: left;
+    font-size: 0.62rem;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    background: var(--surface);
+  }
+  td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    color: var(--ink2);
+    white-space: nowrap;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: var(--surface2); }
+  .td-green { color: var(--green); font-weight: 600; }
+  .td-red { color: var(--red); font-weight: 600; }
+  .td-blue { color: var(--blue); font-weight: 600; }
+  .td-amber { color: var(--amber); }
+  .td-muted { color: var(--muted); }
+
+  /* WEEK CARDS */
+  .week-cards { display: flex; flex-direction: column; gap: 12px; }
+  .week-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+  .week-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 16px;
+  }
+  .week-title { font-size: 0.88rem; font-weight: 600; color: var(--ink); }
+  .week-meta { font-size: 0.68rem; color: var(--muted); margin-top: 3px; }
+  .week-neto { font-size: 1.4rem; font-weight: 700; letter-spacing: -0.03em; color: var(--green); }
+  .week-stats { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; }
+  .ws-label { font-size: 0.6rem; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 3px; }
+  .ws-val { font-size: 0.85rem; font-weight: 600; }
+
+  /* GOAL */
+  .goal-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(220px,1fr)); gap: 12px; margin-bottom: 20px; }
+  .goal-card { background: var(--surface); border-radius: var(--radius); padding: 20px; }
+  .goal-label { font-size: 0.65rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; }
+  .goal-val { font-size: 1.4rem; font-weight: 700; letter-spacing: -0.03em; margin-bottom: 12px; }
+  .goal-track { height: 4px; background: var(--border); border-radius: 4px; overflow: hidden; margin-bottom: 6px; }
+  .goal-fill { height: 100%; border-radius: 4px; transition: width 0.6s ease; }
+  .goal-sub { font-size: 0.62rem; color: var(--muted); }
+
+  /* PROJECTION GRID */
+  .proj-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 12px; }
+  @media(min-width:600px){ .proj-grid{ grid-template-columns: repeat(4,1fr); } }
+
+  /* EMPTY */
+  .empty {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 48px 24px;
+    text-align: center;
+  }
+  .empty-icon { font-size: 2.5rem; margin-bottom: 14px; }
+  .empty h3 { font-size: 1rem; font-weight: 600; color: var(--ink); margin-bottom: 6px; }
+  .empty p { font-size: 0.8rem; color: var(--muted); line-height: 1.6; }
+
+  .spacer { height: 8px; }
+
+  /* META DIARIA */
+  .meta-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 22px 20px;
+    margin-bottom: 16px;
+  }
+  .meta-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 18px;
+  }
+  .meta-title { font-size: 0.9rem; font-weight: 600; color: var(--ink); }
+  .meta-subtitle { font-size: 0.7rem; color: var(--muted); margin-top: 3px; }
+  .meta-today {
+    text-align: right;
+  }
+  .meta-today-val {
+    font-size: 1.6rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+  .meta-today-label { font-size: 0.65rem; color: var(--muted); margin-top: 3px; }
+  .meta-levels { display: flex; flex-direction: column; gap: 10px; }
+  .meta-level {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .meta-level-icon { font-size: 1rem; flex-shrink: 0; width: 24px; text-align: center; }
+  .meta-level-info { flex: 1; }
+  .meta-level-label { font-size: 0.72rem; font-weight: 500; color: var(--ink2); margin-bottom: 4px; display: flex; justify-content: space-between; }
+  .meta-level-label span { color: var(--muted); font-weight: 400; }
+  .meta-track { height: 6px; background: var(--bg); border-radius: 4px; overflow: hidden; }
+  .meta-fill { height: 100%; border-radius: 4px; transition: width 0.6s ease; }
+  .meta-status {
+    font-size: 0.65rem;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 980px;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .status-ok { background: var(--green-light); color: var(--green); }
+  .status-no { background: var(--red-light); color: var(--red); }
+  .status-na { background: var(--surface2); color: var(--muted); }
+  .meta-no-data {
+    text-align: center;
+    padding: 16px;
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-brand">Uber Tracker</div>
+  <div class="nav-right">
+    <span class="nav-date" id="todayDate">—</span>
+    <button class="btn-refresh" onclick="loadData()">Actualizar</button>
+  </div>
+</nav>
+
+<!-- STATUS -->
+<div class="status-pill loading" id="statusBar">
+  <div class="dot dot-loading" id="statusDot"></div>
+  <span id="statusText">Conectando…</span>
+</div>
+
+<div class="main">
+
+  <!-- HERO -->
+  <div class="hero">
+    <h1>Panel de<br>Operaciones</h1>
+    <p>Rony Ordóñez · Tegucigalpa, Honduras</p>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('resumen',this)">Resumen</button>
+    <button class="tab" onclick="showTab('semanas',this)">Semanas</button>
+    <button class="tab" onclick="showTab('historial',this)">Historial</button>
+    <button class="tab" onclick="showTab('metas',this)">Metas</button>
+  </div>
+
+  <!-- RESUMEN -->
+  <div class="tab-content active" id="tab-resumen">
+    <div class="label">Este período</div>
+    <div class="kpi-grid">
+      <div class="kpi">
+        <span class="kpi-icon">💚</span>
+        <div class="kpi-label">Neto Uber</div>
+        <div class="kpi-value green" id="kpiNeto">—</div>
+        <div class="kpi-sub" id="kpiNetoSub">después de gasolina</div>
+      </div>
+      <div class="kpi">
+        <span class="kpi-icon">💵</span>
+        <div class="kpi-label">Bruto Total</div>
+        <div class="kpi-value blue" id="kpiBruto">—</div>
+        <div class="kpi-sub" id="kpiBrutoSub">app + efectivo</div>
+      </div>
+      <div class="kpi">
+        <span class="kpi-icon">⏱</span>
+        <div class="kpi-label">Horas trabajadas</div>
+        <div class="kpi-value amber" id="kpiHoras">—</div>
+        <div class="kpi-sub" id="kpiHorasSub">días activos</div>
+      </div>
+      <div class="kpi">
+        <span class="kpi-icon">⛽</span>
+        <div class="kpi-label">Gasolina</div>
+        <div class="kpi-value red" id="kpiGaso">—</div>
+        <div class="kpi-sub" id="kpiGasoSub">km totales</div>
+      </div>
+    </div>
+
+    <div class="label">Eficiencia</div>
+    <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:24px">
+      <div class="kpi">
+        <span class="kpi-icon">📈</span>
+        <div class="kpi-label">Neto por hora</div>
+        <div class="kpi-value green" id="kpiPerHour">—</div>
+        <div class="kpi-sub">meta L. 150/hr</div>
+      </div>
+      <div class="kpi">
+        <span class="kpi-icon">🏆</span>
+        <div class="kpi-label">Mejor sesión</div>
+        <div class="kpi-value amber" id="kpiBestDay">—</div>
+        <div class="kpi-sub">neto en un día</div>
+      </div>
+      <div class="kpi">
+        <span class="kpi-icon">🗺</span>
+        <div class="kpi-label">Km promedio</div>
+        <div class="kpi-value blue" id="kpiKm">—</div>
+        <div class="kpi-sub">por sesión</div>
+      </div>
+    </div>
+
+    <div class="label">Meta diaria de rentabilidad</div>
+    <div class="meta-card" id="metaCard">
+      <div class="meta-header">
+        <div>
+          <div class="meta-title">¿Cómo vas hoy?</div>
+          <div class="meta-subtitle">Neto = Ingresos − Gasolina − Otros gastos</div>
+        </div>
+        <div class="meta-today">
+          <div class="meta-today-val" id="metaTodayVal">—</div>
+          <div class="meta-today-label">neto de hoy</div>
+        </div>
+      </div>
+      <div class="meta-levels" id="metaLevels">
+        <div class="meta-no-data">Registrá la sesión de hoy para ver tu progreso</div>
+      </div>
+    </div>
+
+    <div class="label">Bruto · Neto · Gasolina por sesión</div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Últimas sesiones</div>
+        <div class="card-legend">
+          <span><span class="legend-dot" style="background:#cce0f5"></span>Bruto</span>
+          <span><span class="legend-dot" style="background:var(--blue)"></span>Neto</span>
+          <span><span class="legend-dot" style="background:#f5cccc"></span>Gasolina</span>
+        </div>
+      </div>
+      <div class="bar-chart" id="barChart">
+        <div class="empty" style="width:100%;border-radius:12px;padding:20px">
+          <p>Sin datos — agregá sesiones en tu Google Sheet</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SEMANAS -->
+  <div class="tab-content" id="tab-semanas">
+    <div class="label">Resumen semanal</div>
+    <div class="week-cards" id="weekCards">
+      <div class="empty">
+        <div class="empty-icon">📅</div>
+        <h3>Sin datos semanales</h3>
+        <p>Agregá sesiones en tu Google Sheet para ver el análisis por semana.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- HISTORIAL -->
+  <div class="tab-content" id="tab-historial">
+    <div class="label">Registro de sesiones</div>
+    <div class="table-wrap">
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha</th><th>Inicio</th><th>Fin</th><th>Horas</th>
+              <th>Viajes</th><th>App</th><th>Efectivo</th><th>Bruto</th>
+              <th>Gasolina</th><th>Litros</th><th>Otros</th><th>Neto</th><th>Km</th>
+              <th>Millas</th><th>L./hr</th><th>Notas</th>
+            </tr>
+          </thead>
+          <tbody id="historialBody">
+            <tr><td colspan="15" style="text-align:center;padding:32px;color:var(--muted)">Sin registros todavía</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- METAS -->
+  <div class="tab-content" id="tab-metas">
+    <div class="label">Objetivos</div>
+    <div class="goal-grid">
+      <div class="goal-card">
+        <div class="goal-label">Colchón de emergencia</div>
+        <div class="goal-val" id="gColchon" style="color:var(--green)">—</div>
+        <div class="goal-track"><div class="goal-fill" id="gColchonBar" style="background:var(--green);width:0%"></div></div>
+        <div class="goal-sub" id="gColchonSub">Meta: L. 20,000</div>
+      </div>
+      <div class="goal-card">
+        <div class="goal-label">Proyección mensual</div>
+        <div class="goal-val" id="gProyeccion" style="color:var(--blue)">—</div>
+        <div class="goal-track"><div class="goal-fill" id="gProyeccionBar" style="background:var(--blue);width:0%"></div></div>
+        <div class="goal-sub" id="gProyeccionSub">Meta: L. 10,000 neto/mes</div>
+      </div>
+      <div class="goal-card">
+        <div class="goal-label">Eficiencia por hora</div>
+        <div class="goal-val" id="gEficiencia" style="color:var(--amber)">—</div>
+        <div class="goal-track"><div class="goal-fill" id="gEficienciaBar" style="background:var(--amber);width:0%"></div></div>
+        <div class="goal-sub">Meta: L. 150/hora neto</div>
+      </div>
+    </div>
+
+    <div class="spacer"></div>
+    <div class="label">Proyección a 30 días</div>
+    <div class="proj-grid">
+      <div class="kpi">
+        <span class="kpi-icon">📊</span>
+        <div class="kpi-label">Neto proyectado</div>
+        <div class="kpi-value green" id="pNeto">—</div>
+        <div class="kpi-sub">al ritmo actual</div>
+      </div>
+      <div class="kpi">
+        <span class="kpi-icon">🕐</span>
+        <div class="kpi-label">Horas proyectadas</div>
+        <div class="kpi-value blue" id="pHoras">—</div>
+        <div class="kpi-sub">22 días laborables</div>
+      </div>
+      <div class="kpi">
+        <span class="kpi-icon">🛡</span>
+        <div class="kpi-label">Días para colchón</div>
+        <div class="kpi-value amber" id="pColchon">—</div>
+        <div class="kpi-sub">ahorrando 50% del neto</div>
+      </div>
+      <div class="kpi">
+        <span class="kpi-icon">🏦</span>
+        <div class="kpi-label">Flujo mensual total</div>
+        <div class="kpi-value ink" id="pFlujo">—</div>
+        <div class="kpi-sub">salario + Uber − gastos</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const SHEET_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vR65V1F50S58VsaqZyNf9UGDnp6N-b1i0btV-5mTiaGsBmkfwQNBzJiSQ0CWgX9_LNGbrtj84UKLUKJ/pub?gid=986601945&single=true&output=csv'; // v4
+const FIXED_COSTS = 10465 + 5929 + 2937 + 8000 + 500 + 4000 + 1300 + 2000;
+const SALARY = 27000;
+let allData = [];
+
+document.getElementById('todayDate').textContent = new Date().toLocaleDateString('es-HN',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+
+function showTab(name, el) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  if (el) el.classList.add('active');
+}
+
+function setStatus(type, msg) {
+  const bar = document.getElementById('statusBar');
+  const dot = document.getElementById('statusDot');
+  bar.className = 'status-pill ' + type;
+  dot.className = 'dot dot-' + (type === 'loading' ? 'loading' : type === 'success' ? 'ok' : 'err');
+  document.getElementById('statusText').textContent = msg;
+}
+
+function parseTime(t) {
+  if (!t) return null;
+  const str = t.toString().trim().toLowerCase();
+  const isPM = str.includes('p.m') || str.includes('pm');
+  const isAM = str.includes('a.m') || str.includes('am');
+  const clean = str.replace(/[^0-9:]/g, '');
+  const p = clean.split(':');
+  if (p.length < 2) return null;
+  let h = parseInt(p[0]) || 0, m = parseInt(p[1]) || 0;
+  if (isPM && h !== 12) h += 12;
+  if (isAM && h === 12) h = 0;
+  return h + m / 60;
+}
+
+function hoursFromTimes(ini, fin) {
+  const s = parseTime(ini), e = parseTime(fin);
+  if (s === null || e === null) return 0;
+  let d = e - s;
+  if (d < 0) d += 24;
+  return Math.round(d * 10) / 10;
+}
+
+function fmt(n) {
+  if (isNaN(n) || n === null || n === undefined) return '—';
+  return (n < 0 ? '−' : '') + 'L. ' + Math.abs(Math.round(n)).toLocaleString('es-HN');
+}
+
+function fmtN(n, d) {
+  d = d || 1;
+  return (isNaN(n) || n === null) ? '—' : n.toFixed(d);
+}
+
+function getWeekKey(ds) {
+  var d;
+  if (ds.includes('/')) {
+    var p = ds.split('/');
+    d = (p[2] && p[2].length === 4) ? new Date(+p[2], +p[1]-1, +p[0]) : new Date(ds);
+  } else {
+    d = new Date(ds);
+  }
+  if (isNaN(d)) return 'Semana desconocida';
+  var day = d.getDay();
+  var diff = d.getDate() - day + (day === 0 ? -6 : 1);
+  var mon = new Date(d.getFullYear(), d.getMonth(), diff);
+  return mon.toLocaleDateString('es-HN', {day:'2-digit', month:'short', year:'numeric'});
+}
+
+async function loadData() {
+  setStatus('loading', 'Conectando con Google Sheets…');
+  try {
+    var res = await fetch(SHEET_URL + '&t=' + Date.now());
+    if (!res.ok) throw new Error('Error ' + res.status);
+    var text = await res.text();
+    var lines = text.trim().split('\n').filter(function(l){return l.trim();});
+    if (lines.length < 2) {
+      setStatus('success', 'Conectado — Agregá tu primera sesión hoy');
+      return;
+    }
+    function parseCSVLine(line) {
+      var result = [], cur = '', inQ = false;
+      for (var i = 0; i < line.length; i++) {
+        var ch = line[i];
+        if (ch === '"') { inQ = !inQ; }
+        else if (ch === ',' && !inQ) { result.push(cur.trim()); cur = ''; }
+        else { cur += ch; }
+      }
+      result.push(cur.trim());
+      return result;
+    }
+    allData = [];
+    var cn = function(v) {
+      var s = (v || '').toString().replace(/[^0-9.]/g, '');
+      var n = parseFloat(s);
+      return isNaN(n) ? 0 : n;
+    };
+    for (var i = 1; i < lines.length; i++) {
+      var c = parseCSVLine(lines[i]);
+      if (!c[0]) continue;
+      var fecha = c[0], inicio = c[1] || '', fin = c[2] || '';
+      var app = cn(c[3]), efectivo = cn(c[4]), viajes = cn(c[5]);
+      var gasolina = cn(c[6]), litros = cn(c[7]), otrosGastos = cn(c[8]);
+      var millasIni = cn(c[9]), mallasFin = cn(c[10]), millasRec = cn(c[11]), km = cn(c[12]);
+      var notas = c[13] || '';
+      var horas = hoursFromTimes(inicio, fin);
+      var bruto = app + efectivo;
+      var neto = bruto - gasolina - otrosGastos;
+      var perHour = horas > 0 ? neto / horas : 0;
+      allData.push({fecha:fecha, inicio:inicio, fin:fin, horas:horas, app:app, efectivo:efectivo,
+        viajes:viajes, bruto:bruto, gasolina:gasolina, litros:litros, otrosGastos:otrosGastos,
+        millasIni:millasIni, mallasFin:mallasFin, millasRec:millasRec, km:km,
+        notas:notas, neto:neto, perHour:perHour});
+    }
+    setStatus('success', 'Conectado — ' + allData.length + ' sesión(es) cargada(s)');
+    renderAll();
+  } catch(e) {
+    setStatus('error', 'No se pudo conectar: ' + e.message);
+  }
+}
+
+function renderAll() {
+  renderKPIs();
+  renderMetaDiaria();
+  renderChart();
+  renderHistorial();
+  renderSemanas();
+  renderMetas();
+}
+
+function renderKPIs() {
+  if (!allData.length) return;
+  var tn = allData.reduce(function(s,r){return s+r.neto;}, 0);
+  var tb = allData.reduce(function(s,r){return s+r.bruto;}, 0);
+  var th = allData.reduce(function(s,r){return s+r.horas;}, 0);
+  var tg = allData.reduce(function(s,r){return s+r.gasolina;}, 0);
+  var tk = allData.reduce(function(s,r){return s+r.km;}, 0);
+  var aph = th > 0 ? tn / th : 0;
+  var best = allData.reduce(function(b,r){return r.neto > b ? r.neto : b;}, 0);
+  document.getElementById('kpiNeto').textContent = fmt(tn);
+  document.getElementById('kpiNetoSub').textContent = 'en ' + allData.length + ' sesiones';
+  document.getElementById('kpiBruto').textContent = fmt(tb);
+  document.getElementById('kpiBrutoSub').textContent = 'app + efectivo';
+  document.getElementById('kpiHoras').textContent = fmtN(th, 1) + ' hrs';
+  document.getElementById('kpiHorasSub').textContent = allData.length + ' días activos';
+  document.getElementById('kpiGaso').textContent = fmt(tg);
+  document.getElementById('kpiGasoSub').textContent = Math.round(tk) + ' km totales';
+  document.getElementById('kpiPerHour').textContent = fmt(aph) + '/hr';
+  document.getElementById('kpiBestDay').textContent = fmt(best);
+  document.getElementById('kpiKm').textContent = (allData.length > 0 ? Math.round(tk / allData.length) : 0) + ' km';
+}
+
+function renderMetaDiaria() {
+  var today = new Date();
+  var todaySessions = allData.filter(function(r) {
+    var p = r.fecha.split('/');
+    if (p.length < 3) return false;
+    var d = new Date(+p[2], +p[1]-1, +p[0]);
+    return d.toDateString() === today.toDateString();
+  });
+  var sessions = todaySessions.length > 0 ? todaySessions : (allData.length > 0 ? [allData[allData.length-1]] : []);
+  var isToday = todaySessions.length > 0;
+  var metaTodayEl = document.getElementById('metaTodayVal');
+  var metaLevelsEl = document.getElementById('metaLevels');
+  if (sessions.length === 0) {
+    metaTodayEl.textContent = '—';
+    metaTodayEl.style.color = 'var(--muted)';
+    metaLevelsEl.innerHTML = '<div class="meta-no-data">Registrá la sesión de hoy para ver tu progreso</div>';
+    return;
+  }
+  var netoHoy = sessions.reduce(function(s,r){return s+r.neto;}, 0);
+  metaTodayEl.textContent = fmt(netoHoy);
+  metaTodayEl.style.color = netoHoy >= 750 ? 'var(--green)' : netoHoy >= 500 ? 'var(--amber)' : 'var(--red)';
+  var levels = [
+    {icon:'🔴', label:'Mínimo — solo gasolina', meta:250, desc:'Cubrís el combustible. Sin ganancia real.'},
+    {icon:'🟡', label:'Equilibrio — gastos cubiertos', meta:500, desc:'Gasolina + parte proporcional de las 3 cuotas.'},
+    {icon:'🟢', label:'Rentable — generás ganancia', meta:750, desc:'Gasolina + cuotas + L. 200–300 de ganancia neta.'}
+  ];
+  var prefix = isToday ? 'hoy' : 'última sesión';
+  var html = '';
+  levels.forEach(function(lv) {
+    var pct = Math.min(100, (netoHoy / lv.meta) * 100);
+    var ok = netoHoy >= lv.meta;
+    var color = lv.icon === '🔴' ? '#c0392b' : lv.icon === '🟡' ? '#b7770d' : '#1d8348';
+    html += '<div class="meta-level">';
+    html += '<div class="meta-level-icon">' + lv.icon + '</div>';
+    html += '<div class="meta-level-info">';
+    html += '<div class="meta-level-label">' + lv.label + '<span>meta: ' + fmt(lv.meta) + '</span></div>';
+    html += '<div class="meta-track"><div class="meta-fill" style="width:' + pct + '%;background:' + color + '"></div></div>';
+    html += '</div>';
+    html += '<div class="meta-status ' + (ok ? 'status-ok' : 'status-no') + '">' + (ok ? '✓ Alcanzado' : 'Pendiente') + '</div>';
+    html += '</div>';
+  });
+  metaLevelsEl.innerHTML = html;
+}
+
+function renderChart() {
+  var recent = allData.slice(-14);
+  if (!recent.length) return;
+  var mx = Math.max.apply(null, recent.map(function(r){return r.bruto;}));
+  mx = Math.max(mx, 1);
+  var chart = document.getElementById('barChart');
+  chart.innerHTML = '';
+  recent.forEach(function(r) {
+    var col = document.createElement('div');
+    col.className = 'bar-col';
+    var gH = Math.max(3, (r.bruto / mx) * 100);
+    var nH = Math.max(3, (Math.max(0, r.neto) / mx) * 100);
+    var gaH = Math.max(3, (r.gasolina / mx) * 100);
+    var p = r.fecha.split('/');
+    var lbl = p.length >= 2 ? p[0] + '/' + p[1] : r.fecha;
+    col.innerHTML = '<div class="bar-wrap" style="height:100%;align-items:flex-end">' +
+      '<div class="bar gross" style="height:' + gH + '%" data-tip="Bruto: ' + fmt(r.bruto) + '"></div>' +
+      '<div class="bar net" style="height:' + nH + '%" data-tip="Neto: ' + fmt(r.neto) + '"></div>' +
+      '<div class="bar gaso" style="height:' + gaH + '%" data-tip="Gasolina: ' + fmt(r.gasolina) + '"></div>' +
+      '</div><div class="bar-label">' + lbl + '</div>';
+    chart.appendChild(col);
+  });
+}
+
+function renderHistorial() {
+  var tbody = document.getElementById('historialBody');
+  if (!allData.length) {
+    tbody.innerHTML = '<tr><td colspan="15" style="text-align:center;padding:32px;color:var(--muted)">Sin registros todavía</td></tr>';
+    return;
+  }
+  var html = '';
+  var reversed = allData.slice().reverse();
+  reversed.forEach(function(r) {
+    html += '<tr>';
+    html += '<td>' + r.fecha + '</td>';
+    html += '<td class="td-muted">' + (r.inicio || '—') + '</td>';
+    html += '<td class="td-muted">' + (r.fin || '—') + '</td>';
+    html += '<td class="td-amber">' + fmtN(r.horas, 1) + ' hrs</td>';
+    html += '<td class="td-muted">' + (r.viajes > 0 ? r.viajes : '—') + '</td>';
+    html += '<td class="td-green">' + fmt(r.app) + '</td>';
+    html += '<td class="td-green">' + fmt(r.efectivo) + '</td>';
+    html += '<td class="td-blue">' + fmt(r.bruto) + '</td>';
+    html += '<td class="td-red">' + fmt(r.gasolina) + '</td>';
+    html += '<td class="td-muted">' + (r.litros > 0 ? r.litros + ' lts' : '—') + '</td>';
+    html += '<td class="td-red">' + (r.otrosGastos > 0 ? fmt(r.otrosGastos) : '—') + '</td>';
+    html += '<td class="' + (r.neto >= 0 ? 'td-green' : 'td-red') + '">' + fmt(r.neto) + '</td>';
+    html += '<td class="td-muted">' + (r.km > 0 ? r.km + ' km' : '—') + '</td>';
+    html += '<td class="td-muted">' + (r.millasRec > 0 ? r.millasRec + ' mi' : '—') + '</td>';
+    html += '<td class="' + (r.perHour >= 150 ? 'td-green' : 'td-amber') + '">' + fmt(r.perHour) + '</td>';
+    html += '<td class="td-muted" style="font-size:0.68rem">' + (r.notas || '—') + '</td>';
+    html += '</tr>';
+  });
+  tbody.innerHTML = html;
+}
+
+function renderSemanas() {
+  var weeks = {};
+  allData.forEach(function(r) {
+    var wk = getWeekKey(r.fecha);
+    if (!weeks[wk]) weeks[wk] = {dias:0, horas:0, bruto:0, neto:0, gasolina:0, km:0};
+    weeks[wk].dias++;
+    weeks[wk].horas += r.horas;
+    weeks[wk].bruto += r.bruto;
+    weeks[wk].neto += r.neto;
+    weeks[wk].gasolina += r.gasolina;
+    weeks[wk].km += r.km;
+  });
+  var container = document.getElementById('weekCards');
+  var entries = Object.entries(weeks).reverse();
+  if (!entries.length) {
+    container.innerHTML = '<div class="empty"><div class="empty-icon">📅</div><h3>Sin datos semanales</h3></div>';
+    return;
+  }
+  var html = '';
+  entries.forEach(function(entry) {
+    var wk = entry[0], d = entry[1];
+    html += '<div class="week-card">';
+    html += '<div class="week-header">';
+    html += '<div><div class="week-title">Semana del ' + wk + '</div>';
+    html += '<div class="week-meta">' + d.dias + ' sesión(es) · ' + fmtN(d.horas, 1) + ' hrs</div></div>';
+    html += '<div class="week-neto">' + fmt(d.neto) + '</div>';
+    html += '</div>';
+    html += '<div class="week-stats">';
+    html += '<div><div class="ws-label">Bruto</div><div class="ws-val" style="color:var(--blue)">' + fmt(d.bruto) + '</div></div>';
+    html += '<div><div class="ws-label">Gasolina</div><div class="ws-val" style="color:var(--red)">' + fmt(d.gasolina) + '</div></div>';
+    html += '<div><div class="ws-label">Horas</div><div class="ws-val" style="color:var(--amber)">' + fmtN(d.horas, 1) + '</div></div>';
+    html += '<div><div class="ws-label">Km</div><div class="ws-val" style="color:var(--muted)">' + Math.round(d.km) + '</div></div>';
+    html += '</div></div>';
+  });
+  container.innerHTML = html;
+}
+
+function renderMetas() {
+  if (!allData.length) return;
+  var tn = allData.reduce(function(s,r){return s+r.neto;}, 0);
+  var th = allData.reduce(function(s,r){return s+r.horas;}, 0);
+  var aph = th > 0 ? tn / th : 0;
+  var avgDay = allData.length > 0 ? tn / allData.length : 0;
+  var p30 = avgDay * 22;
+  var ph = allData.length > 0 ? (th / allData.length) * 22 : 0;
+  var cm = 20000, ca = Math.min(tn * 0.5, cm);
+  document.getElementById('gColchon').textContent = fmt(ca);
+  document.getElementById('gColchonBar').style.width = Math.min(100, (ca / cm) * 100) + '%';
+  document.getElementById('gColchonSub').textContent = 'Meta L. 20,000 · Faltan: ' + fmt(Math.max(0, cm - ca));
+  document.getElementById('gProyeccion').textContent = fmt(p30);
+  document.getElementById('gProyeccionBar').style.width = Math.min(100, (p30 / 10000) * 100) + '%';
+  document.getElementById('gProyeccionSub').textContent = 'Promedio diario: ' + fmt(avgDay);
+  document.getElementById('gEficiencia').textContent = fmt(aph) + '/hr';
+  document.getElementById('gEficienciaBar').style.width = Math.min(100, (aph / 150) * 100) + '%';
+  document.getElementById('pNeto').textContent = fmt(p30);
+  document.getElementById('pHoras').textContent = fmtN(ph, 0) + ' hrs';
+  var dc = avgDay * 0.5 > 0 ? Math.ceil(cm / (avgDay * 0.5)) : '?';
+  document.getElementById('pColchon').textContent = dc + ' días';
+  var flujo = SALARY + p30 - FIXED_COSTS;
+  var fe = document.getElementById('pFlujo');
+  fe.textContent = fmt(flujo);
+  fe.className = 'kpi-value ' + (flujo >= 0 ? 'green' : 'red');
+}
+
+loadData();
+setInterval(loadData, 5 * 60 * 1000);
+</script>
+</body>
+</html>
