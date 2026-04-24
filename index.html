@@ -730,11 +730,11 @@ async function loadData() {
       var c = parseCSVLine(lines[i]);
       if (!c[0]) continue;
       var fecha = c[0], inicio = c[1] || '', fin = c[2] || '';
-      var app = cn(c[3]), efectivo = cn(c[4]), viajes = cn(c[5]);
-      var gasolina = cn(c[6]), litros = cn(c[7]), otrosGastos = cn(c[8]);
-      var millasIni = cn(c[9]), mallasFin = cn(c[10]), millasRec = cn(c[11]), km = cn(c[12]);
-      var notas = c[13] || '';
-      var horas = hoursFromTimes(inicio, fin);
+      var horas = cn(c[3]); // Horas trabajadas — columna D directo del Sheet
+      var app = cn(c[4]), efectivo = cn(c[5]), viajes = cn(c[6]);
+      var gasolina = cn(c[7]), litros = cn(c[8]), otrosGastos = cn(c[9]);
+      var millasIni = cn(c[10]), mallasFin = cn(c[11]), millasRec = cn(c[12]), km = cn(c[13]);
+      var notas = c[14] || '';
       var bruto = app + efectivo;
       var neto = bruto - gasolina - otrosGastos;
       var perHour = horas > 0 ? neto / horas : 0;
